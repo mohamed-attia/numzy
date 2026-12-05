@@ -6,6 +6,7 @@ import { en } from "../../i18n/en";
 import { GRADE_IDS, SKILL_IDS, type GradeId, type SkillId, type SkillStat } from "../../types/domain";
 import { accuracyOf, skillHighlights } from "../../services/progressService";
 import { normalizeName } from "../../services/profileService";
+import { playSound } from "../../services/soundService";
 import { Button, Card } from "../../components/ui";
 import { useNumzy } from "../../app/NumzyProvider";
 import { AchievementList } from "../achievements/AchievementList";
@@ -77,7 +78,17 @@ export function ProfilePage() {
           </label>
           <div className="grades" role="radiogroup" aria-label={en.chooseGrade}>
             {GRADE_IDS.map((id) => (
-              <button key={id} type="button" role="radio" aria-checked={grade === id} className="grade" onClick={() => setGrade(id)}>
+              <button
+                key={id}
+                type="button"
+                role="radio"
+                aria-checked={grade === id}
+                className="grade"
+                onClick={() => {
+                  setGrade(id);
+                  playSound("select");
+                }}
+              >
                 {en.grades[id]}
               </button>
             ))}

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { en } from "../../i18n/en";
 import type { Question } from "../../types/domain";
 import { expectedAnswer } from "../../services/answers";
+import { playResult } from "../../services/soundService";
 import { ChoiceList } from "../questions/ChoiceList";
 
 export function LearningPanel({
@@ -45,7 +46,16 @@ export function LearningPanel({
       <p className="muted">{en.practiceNote}</p>
       {!checked ? (
         <div className="actions">
-          <button type="button" className="button button-secondary" disabled={picked === null} onClick={() => setChecked(true)}>
+          <button
+            type="button"
+            className="button button-secondary"
+            disabled={picked === null}
+            onClick={() => {
+              if (picked === null) return;
+              setChecked(true);
+              playResult(picked === practice.correctChoiceIndex, false);
+            }}
+          >
             {en.checkPractice}
           </button>
         </div>

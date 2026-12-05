@@ -4,7 +4,7 @@ import type { GradeId, NumzyState } from "../types/domain";
 import { todayDateString } from "../services/dates";
 import { createStudent, normalizeName } from "../services/profileService";
 import { normalizeStreak } from "../services/streakService";
-import { startTodayChallenge, submitChallengeAnswer, type SubmitResult } from "../services/challengeService";
+import { startExtraChallenge, startTodayChallenge, submitChallengeAnswer, type ExtraCount, type SubmitResult } from "../services/challengeService";
 import {
   createStorageService,
   probeBrowserStore,
@@ -26,6 +26,7 @@ interface NumzyContextValue {
   openDashboard: () => void;
   openProfile: () => void;
   openChallenge: () => void;
+  startExtra: (count: ExtraCount) => void;
   submitAnswer: (questionId: string, choiceIndex: number) => SubmitResult;
 }
 
@@ -103,6 +104,9 @@ export function NumzyProvider({ children }: { children: ReactNode }) {
     openChallenge: () => {
       replace(startTodayChallenge(stateRef.current, todayDateString()));
       setScreen("challenge");
+    },
+    startExtra: (count) => {
+      replace(startExtraChallenge(stateRef.current, todayDateString(), count, String(Date.now())));
     },
     submitAnswer: (questionId, choiceIndex) => {
       const outcome = submitChallengeAnswer(

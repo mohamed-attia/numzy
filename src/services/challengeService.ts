@@ -1,4 +1,4 @@
-import type { NumzyState, Question } from "../types/domain";
+import type { DailyChallenge, NumzyState, Question } from "../types/domain";
 import { grantAchievements } from "./achievementService";
 import { createPracticeQuestion, explainQuestion, type Explanation } from "./learningAssistantService";
 import { applyAnswer } from "./progressService";
@@ -17,6 +17,8 @@ export interface SubmitResult {
   completedChallenge: boolean;
 }
 
+export type ExtraCount = 5 | 10;
+
 export function startTodayChallenge(state: NumzyState, today: string): NumzyState {
   if (!state.student) return state;
   const current = state.dailyChallenge;
@@ -26,6 +28,7 @@ export function startTodayChallenge(state: NumzyState, today: string): NumzyStat
   const seed = `${state.student.id}|${today}|${grade}`;
   return {
     ...state,
+    extraChallenge: null,
     dailyChallenge: {
       date: today,
       grade,
@@ -41,6 +44,38 @@ export function startTodayChallenge(state: NumzyState, today: string): NumzyStat
   };
 }
 
+export function startExtraChallenge(
+  state: NumzyState,
+  today: string,
+  count: ExtraCount,
+  nonce: string,
+): NumzyState {
+  if (!state.student) return state;
+  const daily = state.dailyChallenge;
+  if (!daily?.completed || daily.date !== today) return state;
+  const current = state.extraChallenge;
+  if (current && current.date === today && !current.completed) return state;
+
+  const grade = state.student.grade;
+  const seed = `${state.student.id}|${today}|${grade}|extra|${nonce}`;
+  return {
+    ...state,
+    extraChallenge: {
+      date: today,
+      grade,
+      seed,
+      questions: generateDailyQuestions({
+        grade,
+        seed,
+        skillStats: state.progress.skillStats,
+        count,
+      }),
+      answers: [],
+      completed: false,
+    },
+  };
+}
+
 export function submitChallengeAnswer(
   state: NumzyState,
   questionId: string,
@@ -48,11 +83,11 @@ export function submitChallengeAnswer(
   today: string,
   answeredAt: string,
 ): { state: NumzyState; result: SubmitResult } {
-  const challenge = state.dailyChallenge;
-  const question = challenge?.questions.find((item) => item.id === questionId);
-  if (!challenge || !question) {
-    return { state, result: emptyResult(false) };
-  }
+  const located = findChallenge(state, questionId);
+  if (!located) return { state, result: emptyResult(false) };
+  const { challenge, key } = located;
+  const question = challenge.questions.find((item) => item.id === questionId);
+  if (!question) return { state, result: emptyResult(false) };
 
   const existing = challenge.answers.find((answer) => answer.questionId === questionId);
   const scored = scoreAnswer(question, choiceIndex, existing, answeredAt);
@@ -78,15 +113,15 @@ export function submitChallengeAnswer(
     progress = {
       ...progress,
       completedChallenges: progress.completedChallenges + 1,
-      streak: nextStreak(progress.streak, today),
+      streak: key === "dailyChallenge" ? nextStreak(progress.streak, today) : progress.streak,
     };
   }
-  const perfect = completedChallenge && answers.every((answer) => answer.correct);
+  const perfect = key === "dailyChallenge" && completedChallenge && answers.every((answer) => answer.correct);
   const granted = grantAchievements(progress, perfect);
   const nextState: NumzyState = {
     ...state,
     progress: granted.progress,
-    dailyChallenge: { ...challenge, answers, completed: challenge.completed || completedChallenge },
+    [key]: { ...challenge, answers, completed: challenge.completed || completedChallenge },
   };
 
   return {
@@ -101,6 +136,19 @@ export function submitChallengeAnswer(
       completedChallenge,
     },
   };
+}
+
+function findChallenge(
+  state: NumzyState,
+  questionId: string,
+): { key: "dailyChallenge" | "extraChallenge"; challenge: DailyChallenge } | null {
+  if (state.extraChallenge?.questions.some((question) => question.id === questionId)) {
+    return { key: "extraChallenge", challenge: state.extraChallenge };
+  }
+  if (state.dailyChallenge?.questions.some((question) => question.id === questionId)) {
+    return { key: "dailyChallenge", challenge: state.dailyChallenge };
+  }
+  return null;
 }
 
 function emptyResult(correct: boolean): SubmitResult {

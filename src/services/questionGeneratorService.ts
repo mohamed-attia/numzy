@@ -9,7 +9,14 @@ export interface GenerateInput {
   grade: GradeId;
   seed: string;
   skillStats: Record<SkillId, SkillStat>;
+  count?: 5 | 10;
 }
+
+const shortMix: Record<"default" | "weak" | "strong", DifficultyMix> = {
+  default: { easy: 2, medium: 2, hard: 1 },
+  weak: { easy: 3, medium: 2, hard: 0 },
+  strong: { easy: 1, medium: 2, hard: 2 },
+};
 
 const difficultyRank: Record<Difficulty, number> = { easy: 0, medium: 1, hard: 2 };
 
@@ -17,7 +24,8 @@ export function generateDailyQuestions(input: GenerateInput): Question[] {
   const rng = createRng(input.seed);
   const skills = curriculum[input.grade].skills;
   const { weak, strong } = classifySkills(skills, input.skillStats);
-  const mix = selectMix(skills, input.skillStats);
+  const count = input.count ?? 10;
+  const mix = count === 10 ? selectMix(skills, input.skillStats) : shortMix[mixName(selectMix(skills, input.skillStats))];
   const difficulties = difficultiesFromMix(mix);
   const assigned = assignSkills(difficulties, skills, weak, strong, rng);
 
@@ -81,10 +89,16 @@ function selectMix(skills: SkillId[], stats: Record<SkillId, SkillStat>): Diffic
   return adaptiveRules.defaultMix;
 }
 
+function mixName(mix: DifficultyMix): "default" | "weak" | "strong" {
+  if (mix === adaptiveRules.weakMix) return "weak";
+  if (mix === adaptiveRules.strongMix) return "strong";
+  return "default";
+}
+
 function difficultiesFromMix(mix: DifficultyMix): Difficulty[] {
   const total = mix.easy + mix.medium + mix.hard;
-  if (total !== adaptiveRules.questionCount) {
-    throw new Error("Difficulty mix must contain 10 questions");
+  if (total !== 5 && total !== adaptiveRules.questionCount) {
+    throw new Error("Difficulty mix must contain 5 or 10 questions");
   }
   return [
     ...Array<Difficulty>(mix.easy).fill("easy"),

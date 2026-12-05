@@ -6,7 +6,7 @@ import { applyAnswer, skillHighlights } from "./progressService";
 import { nextStreak, normalizeStreak } from "./streakService";
 import { grantAchievements } from "./achievementService";
 import { addDays } from "./dates";
-import { startTodayChallenge, submitChallengeAnswer } from "./challengeService";
+import { startExtraChallenge, startTodayChallenge, submitChallengeAnswer } from "./challengeService";
 import { normalizeName } from "./profileService";
 
 const addition: Question = {
@@ -163,6 +163,45 @@ describe("daily challenge flow", () => {
     expect(outcome.state.dailyChallenge?.questions.some((item) => item.id === outcome.result.practice?.id)).toBe(false);
     expect(outcome.state.progress.wrongAnswers).toBe(1);
     expect(outcome.state.progress.totalPoints).toBe(0);
+  });
+
+  it("starts a 5-question challenge after today is finished without adding another streak day", () => {
+    let state = startTodayChallenge(base, "2026-12-05");
+    const daily = state.dailyChallenge?.questions ?? [];
+    for (const question of daily) {
+      state = submitChallengeAnswer(
+        state,
+        question.id,
+        question.correctChoiceIndex,
+        "2026-12-05",
+        "2026-12-05T12:00:00.000Z",
+      ).state;
+    }
+    const streak = state.progress.streak.current;
+    expect(startExtraChallenge(startTodayChallenge(base, "2026-12-05"), "2026-12-05", 5, "early").extraChallenge).toBeNull();
+    state = startExtraChallenge(state, "2026-12-05", 5, "one");
+    expect(state.extraChallenge?.questions).toHaveLength(5);
+    expect(startExtraChallenge(state, "2026-12-05", 10, "two").extraChallenge).toEqual(state.extraChallenge);
+    const extra = state.extraChallenge?.questions ?? [];
+    for (const question of extra) {
+      state = submitChallengeAnswer(
+        state,
+        question.id,
+        question.correctChoiceIndex,
+        "2026-12-05",
+        "2026-12-05T13:00:00.000Z",
+      ).state;
+    }
+    expect(state.extraChallenge?.completed).toBe(true);
+    expect(state.extraChallenge?.questions).toHaveLength(5);
+    expect(state.progress.completedChallenges).toBe(2);
+    expect(state.progress.streak.current).toBe(streak);
+    expect(state.progress.correctAnswers).toBe(15);
+    expect(state.dailyChallenge?.questions).toHaveLength(10);
+
+    const again = startExtraChallenge(state, "2026-12-05", 10, "three");
+    expect(again.extraChallenge?.questions).toHaveLength(10);
+    expect(again.extraChallenge?.completed).toBe(false);
   });
 });
 

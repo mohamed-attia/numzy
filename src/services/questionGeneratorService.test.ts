@@ -16,6 +16,19 @@ describe("question generator", () => {
     expect(first.map((question) => question.prompt)).not.toEqual(second.map((question) => question.prompt));
   });
 
+  it("builds a 5-question set with the shorter mix", () => {
+    const questions = generateDailyQuestions({
+      grade: "GRADE_2",
+      seed: "extra-5",
+      skillStats: createEmptyProgress().skillStats,
+      count: 5,
+    });
+    expect(questions).toHaveLength(5);
+    expect(questions.filter((question) => question.difficulty === "easy")).toHaveLength(2);
+    expect(questions.filter((question) => question.difficulty === "medium")).toHaveLength(2);
+    expect(questions.filter((question) => question.difficulty === "hard")).toHaveLength(1);
+  });
+
   it("builds a valid 10-question set for every grade", () => {
     for (const grade of GRADE_IDS) {
       const questions = generateDailyQuestions({

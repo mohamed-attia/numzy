@@ -91,15 +91,17 @@ function parseState(value: unknown): LoadResult {
   const student = parseStudent(value.student);
   const progress = parseProgress(value.progress);
   if (student === undefined || !progress) return { state: createEmptyState(), notice: "reset" };
-  const challenge = parseChallenge(value.dailyChallenge);
+  const challenge = parseChallenge(value.dailyChallenge, [adaptiveRules.questionCount]);
+  const extra = value.extraChallenge === undefined ? null : parseChallenge(value.extraChallenge, [5, 10]);
+  const extraChallenge = extra === undefined ? null : extra;
   if (challenge === undefined) {
     return {
-      state: { schemaVersion: 1, student, progress, dailyChallenge: null },
+      state: { schemaVersion: 1, student, progress, dailyChallenge: null, extraChallenge },
       notice: "challenge-dropped",
     };
   }
   return {
-    state: { schemaVersion: 1, student, progress, dailyChallenge: challenge },
+    state: { schemaVersion: 1, student, progress, dailyChallenge: challenge, extraChallenge },
     notice: "none",
   };
 }
@@ -176,12 +178,12 @@ function parseAchievements(value: unknown): AchievementId[] | null {
   return ids;
 }
 
-function parseChallenge(value: unknown): DailyChallenge | null | undefined {
+function parseChallenge(value: unknown, counts: readonly number[]): DailyChallenge | null | undefined {
   if (value === null) return null;
   if (!isRecord(value)) return undefined;
   if (typeof value.date !== "string" || !isDateString(value.date)) return undefined;
   if (!isGrade(value.grade) || typeof value.seed !== "string" || typeof value.completed !== "boolean") return undefined;
-  if (!Array.isArray(value.questions) || value.questions.length !== adaptiveRules.questionCount) return undefined;
+  if (!Array.isArray(value.questions) || !counts.includes(value.questions.length)) return undefined;
   const questions: Question[] = [];
   for (const item of value.questions) {
     const question = parseQuestion(item);

@@ -110,6 +110,7 @@ export interface NumzyState {
   student: Student | null;
   progress: Progress;
   dailyChallenge: DailyChallenge | null;
+  extraChallenge: DailyChallenge | null;
 }
 
 export function emptySkillStats(): Record<SkillId, SkillStat> {
@@ -143,5 +144,6 @@ export function createEmptyState(): NumzyState {
     student: null,
     progress: createEmptyProgress(),
     dailyChallenge: null,
+    extraChallenge: null,
   };
 }

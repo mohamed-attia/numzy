@@ -1,4 +1,5 @@
 import { en } from "../../i18n/en";
+import { todayDateString } from "../../services/dates";
 import { Button, Card } from "../../components/ui";
 import { useNumzy } from "../../app/NumzyProvider";
 import { AchievementList } from "../achievements/AchievementList";
@@ -15,6 +16,9 @@ export function DashboardPage() {
   const today = challenge;
   const done = today?.answers.length ?? 0;
   const completed = Boolean(today?.completed);
+  const extraOpen = Boolean(
+    state.extraChallenge && state.extraChallenge.date === todayDateString() && !state.extraChallenge.completed,
+  );
   const recent = [...state.progress.achievements].reverse().slice(0, 3);
   const gradeChanged = Boolean(today && today.grade !== student.grade);
 
@@ -30,7 +34,7 @@ export function DashboardPage() {
         {gradeChanged ? <p>{en.gradeAppliesTomorrow}</p> : null}
         <div className="actions">
           <Button onClick={openChallenge}>
-            {completed ? en.seeResult : done > 0 ? en.continueChallenge : en.startChallenge}
+            {extraOpen ? en.continueExtra : completed ? en.seeResult : done > 0 ? en.continueChallenge : en.startChallenge}
           </Button>
         </div>
       </Card>

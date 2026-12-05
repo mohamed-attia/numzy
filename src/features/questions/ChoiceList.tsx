@@ -1,3 +1,5 @@
+import { playSound } from "../../services/soundService";
+
 interface ChoiceListProps {
   choices: readonly string[];
   selected: number | null;
@@ -8,6 +10,12 @@ interface ChoiceListProps {
 }
 
 export function ChoiceList({ choices, selected, revealed, correctIndex, label, onSelect }: ChoiceListProps) {
+  const choose = (index: number) => {
+    if (revealed) return;
+    playSound("tap");
+    onSelect(index);
+  };
+
   return (
     <div
       className="choices"
@@ -16,7 +24,7 @@ export function ChoiceList({ choices, selected, revealed, correctIndex, label, o
       onKeyDown={(event) => {
         if (revealed) return;
         const number = Number(event.key);
-        if (number >= 1 && number <= choices.length) onSelect(number - 1);
+        if (number >= 1 && number <= choices.length) choose(number - 1);
       }}
     >
       {choices.map((choice, index) => {
@@ -37,9 +45,8 @@ export function ChoiceList({ choices, selected, revealed, correctIndex, label, o
             aria-selected={selected === index}
             className={`choice choice-${state}`}
             disabled={revealed}
-            onClick={() => onSelect(index)}
+            onClick={() => choose(index)}
           >
-            <span className="choice-key">{index + 1}</span>
             <span>{choice}</span>
           </button>
         );
