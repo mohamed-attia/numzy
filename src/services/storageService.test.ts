@@ -51,4 +51,5 @@ describe("storage", () => {
     expect(loaded.notice).toBe("challenge-dropped");
     expect(loaded.state.student?.name).toBe("Adam");
     expect(loaded.state.dailyChallenge).toBeNull();
- 
+  });
+});
